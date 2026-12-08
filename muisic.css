@@ -1,0 +1,205 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: #30343a;
+    font-family: Arial, sans-serif;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    overflow: hidden;
+}
+
+.contenedor {
+    width: 100%;
+    max-width: 700px;
+    min-height: 550px;
+
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 55px;
+}
+
+/* LOGOTIPO VERDE */
+
+.logo {
+    width: 390px;
+    height: 175px;
+
+    background: linear-gradient(
+        135deg,
+        #b5ff25,
+        #75d900
+    );
+
+    border-radius: 30px;
+
+    transform: rotate(-5deg);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    box-shadow:
+        8px 12px 0 #319b0c,
+        15px 20px 0 rgba(0,0,0,0.35);
+
+    z-index: 2;
+}
+
+.logo h1 {
+    color: white;
+    font-size: 45px;
+    font-weight: 900;
+
+    text-shadow:
+        4px 5px 0 #888,
+        7px 8px 0 rgba(0,0,0,0.4);
+
+    transform: rotate(5deg);
+}
+
+/* NOTAS MUSICALES */
+
+.notas {
+    position: absolute;
+    right: 10px;
+    top: 190px;
+
+    font-size: 125px;
+    color: #171b24;
+
+    text-shadow:
+        3px 3px 0 #aaa,
+        -2px -2px 0 #777;
+
+    transform: rotate(15deg);
+}
+
+/* BOTONES */
+
+.opciones {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+
+    z-index: 3;
+}
+
+.boton {
+    width: 245px;
+    height: 75px;
+
+    background: linear-gradient(
+        135deg,
+        #c35aff,
+        #7025d7
+    );
+
+    color: white;
+
+    font-size: 22px;
+    font-weight: bold;
+
+    border: none;
+
+    cursor: pointer;
+
+    transform: skew(-12deg);
+
+    box-shadow:
+        8px 9px 0 #47108d;
+
+    transition: 0.2s;
+}
+
+.boton:hover {
+    transform: skew(-12deg) scale(1.05);
+    background: #d27aff;
+}
+
+/* FORMULARIOS */
+
+.formulario {
+    width: 300px;
+    padding: 25px;
+
+    background: #242831;
+    border-radius: 15px;
+
+    text-align: center;
+    color: white;
+
+    z-index: 4;
+}
+
+.formulario h2 {
+    margin-bottom: 20px;
+}
+
+.formulario input {
+    width: 100%;
+    padding: 13px;
+    margin-bottom: 15px;
+
+    border: none;
+    border-radius: 7px;
+}
+
+.enviar {
+    width: 100%;
+    height: 50px;
+    font-size: 16px;
+}
+
+.volver {
+    margin-top: 20px;
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+}
+
+.oculto {
+    display: none;
+}
+
+/* CELULARES */
+
+@media (max-width: 500px) {
+    .logo {
+        width: 280px;
+        height: 130px;
+    }
+
+    .logo h1 {
+        font-size: 32px;
+    }
+
+    .notas {
+        right: 5px;
+        top: 140px;
+        font-size: 75px;
+    }
+
+    .contenedor {
+        gap: 45px;
+    }
+
+    .boton {
+        width: 220px;
+        height: 65px;
+    }
+}

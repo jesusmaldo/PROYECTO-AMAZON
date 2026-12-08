@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUSICLONE</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+    <main class="contenedor">
+
+        <div class="logo">
+            <h1>MUSICLONE</h1>
+        </div>
+
+        <div class="notas">
+            ♬
+        </div>
+
+        <section class="opciones" id="opciones">
+            <button class="boton" onclick="mostrarFormulario('login')">
+                LOG IN
+            </button>
+
+            <button class="boton" onclick="mostrarFormulario('registro')">
+                SIGN UP
+            </button>
+        </section>
+
+        <section class="formulario oculto" id="formulario">
+            <h2 id="tituloFormulario">LOG IN</h2>
+
+            <form id="formMusica">
+                <input type="email" placeholder="Correo electrónico" required>
+
+                <input type="password" placeholder="Contraseña" required>
+
+                <button type="submit" class="boton enviar">
+                    CONTINUAR
+                </button>
+            </form>
+
+            <button class="volver" onclick="volver()">
+                VOLVER
+            </button>
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
