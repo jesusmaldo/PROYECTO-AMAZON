@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Estudio Musical Web (Piano Roll + Batería + Efectos)</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #14141b; color: #f1f1f1; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        h2 { margin-bottom: 15px; color: #00f5d4; }
+        .toolbar { background: #22222d; padding: 14px 20px; border-radius: 10px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; justify-content: center; margin-bottom: 18px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); max-width: 95vw; }
+        .control-group { display: flex; align-items: center; gap: 8px; background: #1a1a24; padding: 6px 12px; border-radius: 6px; font-size: 13px; }
+        button, select, input[type="number"] { padding: 7px 12px; border-radius: 6px; border: none; font-size: 13px; }
+        button { background: #4ea8de; color: #111; font-weight: bold; cursor: pointer; transition: 0.15s; }
+        button:hover { background: #64dfdf; }
+        button.rec { background: #e63946; color: #fff; }
+        button.rec.recording { animation: pulse 1s infinite; }
+        @keyframes pulse { 50% { opacity: 0.55; } }
+        
+        .sequencer-wrapper { max-width: 96vw; overflow-x: auto; background: #111; padding: 12px; border-radius: 10px; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); }
+        .sequencer { display: grid; grid-template-columns: 80px repeat(32, 34px); gap: 2px; }
+        .row-label { background: #282834; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; height: 28px; border-radius: 4px; position: sticky; left: 0; z-index: 2; }
+        .drum-label { background: #36252b; color: #ffb3c1; }
+        .cell { background: #1e1e26; height: 28px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: bold; color: #111; user-select: none; }
+        .cell:nth-child(4n+2) { border-left: 2px solid #444458; } /* División cada 4 pasos */
+        .cell.playing { filter: brightness(1.5); outline: 2px solid #fff; z-index: 1; }
+
+        /* Colores por instrumento y batería */
+        .inst-piano { background: #00f5d4 !important; }
+        .inst-bass  { background: #ff9f1c !important; }
+        .inst-pluck { background: #f15bb5 !important; }
+        .inst-pad   { background: #9b5de5 !important; color: #fff !important; }
+        .inst-kick  { background: #ef476f !important; color: #fff !important; }
+        .inst-snare { background: #ffd166 !important; }
+        .inst-hihat { background: #06d6a0 !important; }
+    </style>
+</head>
+<body>
+
+    <h2>Estudio Musical Completo (32 Pasos + Efectos)</h2>
+
+    <div class="toolbar">
+        <button id="playBtn">▶ Reproducir</button>
+        <button id="stopBtn">⏹ Detener</button>
+        
+        <div class="control-group">
+            <label>BPM: <input type="number" id="bpmInput" value="120" min="60" max="200" style="width: 52px;"></label>
+        </div>
+
+        <div class="control-group">
+            <label>Instrumento:
+                <select id="instSelect">
+                    <option value="piano">🎹 Piano Eléctrico</option>
+                    <option value="bass">🎸 Bajo Synth</option>
+                    <option value="pluck">🪕 Pluck / Cuerda</option>
+                    <option value="pad">🎻 Pad / Ambiente</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="control-group">
+            <label>Eco (Delay): <input type="range" id="delaySlider" min="0" max="0.6" step="0.05" value="0.2" style="width: 70px;"></label>
+            <label>Reverb: <input type="range" id="reverbSlider" min="0" max="0.8" step="0.05" value="0.25" style="width: 70px;"></label>
+        </div>
+
+        <button id="clearBtn" style="background: #555; color: #fff;">Limpiar</button>
+        <button id="recBtn" class="rec">⏺ Grabar y Descargar</button>
+    </div>
+
+    <div class="sequencer-wrapper">
+        <div class="sequencer" id="grid"></div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const destNode = audioCtx.createMediaStreamDestination();
+
+        // Bus maestro y cadena de efectos (Delay + Reverb)
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.85;
+
+        // Nodo de Eco (Delay)
+        const delayNode = audioCtx.createDelay();
+        delayNode.delayTime.value = 0.35;
+        const delayFeedback = audioCtx.createGain();
+        delayFeedback.gain.value = 0.35;
+        const delayWet = audioCtx.createGain();
+        delayWet.gain.value = 0.2;
+
+        delayNode.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayNode.connect(delayWet);
+        delayWet.connect(masterGain);
+
+        // Nodo de Reverberación (Convolver generado matemáticamente)
+        const convolver = audioCtx.createConvolver();
+        const reverbWet = audioCtx.createGain();
+        reverbWet.gain.value = 0.25;
+
+        function createReverbImpulse(duration = 1.8, decay = 2.5) {
+            const rate = audioCtx.sampleRate;
+            const length = rate * duration;
+            const impulse = audioCtx.createBuffer(2, length, rate);
+            for (let ch = 0; ch < 2; ch++) {
+                const data = impulse.getChannelData(ch);
+                for (let i = 0; i < length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+                }
+            }
+            return impulse;
+        }
+        convolver.buffer = createReverbImpulse();
+        convolver.connect(reverbWet);
+        reverbWet.connect(masterGain);
+
+        // Salida final a bocinas y grabadora
+        masterGain.connect(audioCtx.destination);
+        masterGain.connect(destNode);
+
+        // Sliders de efectos en vivo
+        document.getElementById('delaySlider').oninput = e => delayWet.gain.value = parseFloat(e.target.value);
+        document.getElementById('reverbSlider').oninput = e => reverbWet.gain.value = parseFloat(e.target.value);
+
+        // Filas: 10 notas melódicas + 3 pistas de batería
+        const rows = [
+            { name: 'Mi5', freq: 659.26, type: 'note' },
+            { name: 'Re5', freq: 587.33, type: 'note' },
+            { name: 'Do5', freq: 523.25, type: 'note' },
+            { name: 'Si4', freq: 493.88, type: 'note' },
+            { name: 'La4', freq: 440.00, type: 'note' },
+            { name: 'Sol4', freq: 392.00, type: 'note' },
+            { name: 'Fa4', freq: 349.23, type: 'note' },
+            { name: 'Mi4', freq: 329.63, type: 'note' },
+            { name: 'Re4', freq: 293.66, type: 'note' },
+            { name: 'Do4', freq: 261.63, type: 'note' },
+            { name: 'Platillo', drum: 'hihat', type: 'drum' },
+            { name: 'Caja', drum: 'snare', type: 'drum' },
+            { name: 'Bombo', drum: 'kick', type: 'drum' }
+        ];
+
+        const shortTags = { piano: 'PNO', bass: 'BAS', pluck: 'PLK', pad: 'PAD', kick: 'KCK', snare: 'SNR', hihat: 'HAT' };
+        const STEPS = 32;
+        const sequence = Array.from({ length: rows.length }, () => Array(STEPS).fill(null));
+
+        // Dibujar cuadrícula
+        const gridEl = document.getElementById('grid');
+        rows.forEach((row, rIdx) => {
+            const label = document.createElement('div');
+            label.className = `row-label ${row.type === 'drum' ? 'drum-label' : ''}`;
+            label.textContent = row.name;
+            gridEl.appendChild(label);
+
+            for (let step = 0; step < STEPS; step++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.row = rIdx;
+                cell.dataset.step = step;
+
+                cell.onclick = () => {
+                    if (sequence[rIdx][step]) {
+                        sequence[rIdx][step] = null;
+                        cell.className = 'cell';
+                        cell.textContent = '';
+                    } else if (row.type === 'note') {
+                        const inst = document.getElementById('instSelect').value;
+                        sequence[rIdx][step] = { inst };
+                        cell.className = `cell inst-${inst}`;
+                        cell.textContent = shortTags[inst];
+                        playNote(row.freq, inst, 0.3);
+                    } else {
+                        sequence[rIdx][step] = { drum: row.drum };
+                        cell.className = `cell inst-${row.drum}`;
+                        cell.textContent = shortTags[row.drum];
+                        playDrum(row.drum);
+                    }
+                };
+                gridEl.appendChild(cell);
+            }
+        });
+
+        // Síntesis de instrumentos melódicos
+        function playNote(freq, inst, duration) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+
+            if (inst === 'piano') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1900, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.35, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.35);
+            } else if (inst === 'bass') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq / 2, now);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(520, now);
+                filter.frequency.exponentialRampToValueAtTime(130, now + duration);
