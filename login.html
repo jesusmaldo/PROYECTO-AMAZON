@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MUSICLONE</title>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <!--primera interfaz-->
+
+    <div id="interfazLogin">
+
+        <main class="contenedor">
+
+            <div class="logo">
+                <h1>MUSICLONE</h1>
+            </div>
+
+            <div class="notas">♬</div>
+
+            <section class="opciones" id="opciones">
+
+                <button class="boton" type="button"
+                    onclick="mostrarFormulario('login')">
+                    LOG IN
+                </button>
+
+                <button class="boton" type="button"
+                    onclick="mostrarFormulario('registro')">
+                    SIGN UP
+                </button>
+
+            </section>
+
+            <section class="formulario oculto" id="formulario">
+
+                <h2 id="tituloFormulario">LOG IN</h2>
+
+                <form id="formMusica">
+
+                    <input
+                        id="correo"
+                        type="email"
+                        placeholder="Correo electrónico"
+                        required
+                    >
+
+                    <input
+                        id="contrasena"
+                        type="password"
+                        placeholder="Contraseña"
+                        minlength="4"
+                        required
+                    >
+
+                    <button type="submit" class="boton enviar">
+                        CONTINUAR
+                    </button>
+
+                </form>
+
+                <button class="volver" type="button"
+                    onclick="volver()">
+                    VOLVER
+                </button>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!--segunda interfaz -->
+
+    <div id="interfazEstudio" hidden>
+
+        <header class="estudio-header">
+
+            <div>
+                <h1>MUSICLONE STUDIO</h1>
+                <p>Tu lo piensas, !nosotros lo creamos!</p>
+            </div>
+
+            <button id="cerrarSesionBtn"
+                class="btn-secundario"
+                type="button">
+                Cerrar sesión :[
+            </button>
+
+        </header>
+
+        <main class="estudio-contenido">
+
+            <h2>Tus ideas, Tu música</h2>
+
+            <!-- manejo -->
+
+            <section class="toolbar">
+
+                <button id="playBtn" type="button">
+                    ▶ Reproducir
+                </button>
+
+                <button id="stopBtn" type="button">
+                    ⏹ Detener
+                </button>
+
+                <div class="control-group">
+
+                    <label for="bpmInput">BPM:</label>
+
+                    <input
+                        type="number"
+                        id="bpmInput"
+                        value="120"
+                        min="60"
+                        max="200"
+                    >
+
+                </div>
+
+                <div class="control-group">
+
+                    <label for="instSelect">
+                        Instrumento:
+                    </label>
+
+                    <select id="instSelect">
+
+                        <option value="piano">
+                            🎹 Piano Eléctrico...
+                        </option>
+
+                        <option value="bass">
+                            🎸 Bajo Synth...
+                        </option>
+
+                        <option value="pluck">
+                            🪕 Pluck / Cuerda...
+                        </option>
+
+                        <option value="pad">
+                            🎻 Pad / Ambiente...
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="control-group efectos">
+
+                    <label for="delaySlider">
+                        Eco (Delay):
+                        <span id="delayValue">0.20</span>
+                    </label>
+
+                    <input
+                        type="range"
+                        id="delaySlider"
+                        min="0"
+                        max="0.6"
+                        step="0.05"
+                        value="0.2"
+                    >
+
+                    <label for="reverbSlider">
+                        Reverb:
+                        <span id="reverbValue">0.25</span>
+                    </label>
+
+                    <input
+                        type="range"
+                        id="reverbSlider"
+                        min="0"
+                        max="0.8"
+                        step="0.05"
+                        value="0.25"
+                    >
+
+                </div>
+
+                <button id="clearBtn"
+                    class="btn-limpiar"
+                    type="button">
+                    Limpiar
+                </button>
+
+                <button id="recBtn"
+                    class="rec"
+                    type="button">
+                    ⏺ Grabar
+                </button>
+
+            </section>
+
+
+            <p class="instrucciones">
+                Selecciona un instrumento y haz clic en las casillas
+                para crear tu ritmo. Cada columna representa un paso.
+            </p>
+
+
+            <!--secuenciador-->
+
+            <div class="sequencer-wrapper">
+
+                <div class="sequencer" id="grid"></div>
+
+            </div>
+
+
+            <p id="estadoGrabacion" class="estado">
+                Listo para crear. Diviertete! :]
+            </p>
+
+        </main>
+
+    </div>
+
+    <!-- vinculacion JS java -->
+
+    <script src="script.js"></script>
+    <script src="estudio.js"></script>
+
+</body>
+</html>

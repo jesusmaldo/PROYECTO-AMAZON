@@ -1,0 +1,570 @@
+
+/* estilos generales */
+
+* {
+    margin: 1px;
+    padding: 1px;
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    min-height: 100vh;
+    background: #070d14;
+    font-family: Garamond, sans-serif;
+}
+
+/* primer interfaz */
+
+#interfazLogin {
+
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    border: 5px solid #000000;
+
+    background-image:
+        linear-gradient(
+            rgba(0,0,0,0.45),
+            rgba(0,0,0,0.45)
+        ),
+        url("fondoahorasi.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    border-radius: 15px;
+}
+
+.contenedor {
+    width: 100%;
+    max-width: 700px;
+    min-height: 550px;
+
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    gap: 55px;
+}
+
+/* logo */
+
+.logo {
+    width: 575px;
+    height: 200px;
+    background: linear-gradient(
+        135deg,
+        #75ff25,
+        #19a014
+    );
+
+    border-radius: 25px;
+
+    transform: rotate(-5deg);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    box-shadow:
+        8px 12px 0 #1f6306,
+        15px 20px 0 rgb(0, 0, 0);
+
+    z-index: 2;
+}
+
+.logo h1 {
+    border-radius: 3px solid #000000;
+    color: rgb(211, 202, 202);
+    font-size: 75px;
+    font-weight: 900;
+
+    text-shadow:
+        8px 12px 0 #888,
+        10px 14px 0 rgb(50, 47, 47);
+        border-radius: 5px;
+
+    transform: rotate(5deg);
+}
+
+/* notas musicales */
+
+.notas {
+    position: absolute;
+    right: -100px;
+    top: 150px;
+
+    font-size: 225px;
+    color: #000000;
+
+    text-shadow:
+        5px 7px 0 #ccbbbb,
+        -2px -2px 0 #4d4747;
+        border-radius: 5px;
+    transform: rotate(15deg);
+}
+
+/* botones */
+
+.opciones {
+    display: flex;
+    flex-direction: column;
+    gap: 35px;
+
+    z-index: 3;
+}
+
+.boton {
+    width: 245px;
+    min-height: 75px;
+
+    background: linear-gradient(
+        135deg,
+        #c35aff,
+        #7025d7
+    );
+
+    color: white;
+
+    font-size: 30px;
+    font-weight: 700;
+
+    border: 3px solid #000000;
+
+    cursor: pointer;
+
+    transform: skew(-12deg);
+
+    box-shadow:
+        10px 12px 0 #47108d;
+        border-radius: 4px;
+
+    transition: 0.2s;
+}
+
+.boton:hover {
+    transform: skew(-12deg) scale(1.05);
+    background: #d27aff;
+    border-color: #000000;
+    border: 6px;
+}
+
+/* registro */
+
+.formulario {
+    width: min(340px, 92vw);
+    padding: 25px;
+
+    background: #242831;
+    border-radius: 15px;
+
+    text-align: center;
+    color: white;
+
+    z-index: 4;
+
+    box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    border: 1px solid #000000;
+}
+
+.formulario h2 {
+    margin-bottom: 20px;
+    border-bottom: 1px solid #000000;
+}
+
+.formulario input {
+    width: 100%;
+    padding: 13px;
+    margin-bottom: 15px;
+
+    border: none;
+    border-radius: 7px;
+
+    font-size: 15px;
+    border: 1px solid #000000;
+}
+
+.enviar {
+    width: 100%;
+    min-height: 50px;
+    font-size: 16px;
+}
+
+.volver {
+    margin-top: 20px;
+
+    background: none;
+    border: none;
+
+    color: white;
+    cursor: pointer;
+
+    font-size: 15px;
+    border-bottom: 1px solid rgb(0, 0, 0);
+}
+
+.oculto {
+    display: none !important;
+}
+
+/* segunda interfaz */
+
+#interfazEstudio {
+    min-height: 100vh;
+    width: 100%;
+
+    background: #14141b;
+    color: #f1f1f1;
+
+    display: flex;
+    flex-direction: column;
+}
+
+/* titulo */
+
+.estudio-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 20px;
+
+    padding: 22px clamp(16px, 4vw, 48px);
+
+    background: #1d1d28;
+    border-bottom: 1px solid #343443;
+}
+
+.estudio-header h1 {
+    color: #00f5d4;
+    font-size: clamp(20px, 3vw, 28px);
+}
+
+.estudio-header p {
+    color: #aaa;
+    margin-top: 5px;
+}
+
+.btn-secundario {
+    padding: 10px 15px;
+
+    border: 1px solid #55556b;
+    border-radius: 7px;
+
+    background: #303044;
+    color: white;
+
+    cursor: pointer;
+}
+
+/* contenido */
+
+.estudio-contenido {
+    width: 100%;
+
+    padding: 25px clamp(12px, 3vw, 32px) 40px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 18px;
+}
+
+.estudio-contenido h2 {
+    color: #00f5d4;
+    text-align: center;
+}
+
+/* herramientas */
+
+.toolbar {
+    width: 100%;
+    max-width: 1200px;
+
+    background: #22222d;
+
+    padding: 14px;
+    border-radius: 10px;
+
+    display: flex;
+    gap: 12px;
+
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+}
+
+.toolbar button,
+.toolbar select,
+.toolbar input {
+    padding: 8px 11px;
+
+    border-radius: 6px;
+    border: none;
+
+    font-size: 13px;
+}
+
+.toolbar button {
+    background: #4ea8de;
+    color: #111;
+
+    font-weight: bold;
+    cursor: pointer;
+
+    transition: 0.15s;
+}
+
+.toolbar button:hover {
+    background: #64dfdf;
+}
+
+/* controles */
+
+.control-group {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+    flex-wrap: wrap;
+
+    background: #1a1a24;
+
+    padding: 8px 10px;
+    border-radius: 6px;
+
+    font-size: 13px;
+}
+
+.control-group input[type="number"] {
+    width: 65px;
+}
+
+.control-group input[type="range"] {
+    width: 85px;
+    padding: 0;
+
+    accent-color: #00f5d4;
+}
+
+.efectos {
+    max-width: 100%;
+}
+
+/* especiales */
+
+.toolbar button.btn-limpiar {
+    background: #555;
+    color: white;
+}
+
+.toolbar button.rec {
+    background: #e63946;
+    color: white;
+}
+
+.toolbar button.rec.recording {
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.55;
+    }
+}
+
+/* indicaciones */
+
+.instrucciones {
+    color: #b8b8c5;
+    text-align: center;
+    font-size: 14px;
+}
+
+/* secuenciador */
+
+.sequencer-wrapper {
+    width: 100%;
+    max-width: 1200px;
+
+    overflow-x: auto;
+
+    background: #111;
+
+    padding: 12px;
+    border-radius: 10px;
+
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+}
+
+.sequencer {
+    display: grid;
+
+    grid-template-columns:
+        90px repeat(32, minmax(28px, 1fr));
+
+    gap: 2px;
+
+    min-width: 1050px;
+}
+
+/* filas de tablero */
+
+.row-label {
+    background: #282834;
+    color: #f1f1f1;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 11px;
+    font-weight: bold;
+
+    height: 30px;
+    border-radius: 4px;
+
+    position: sticky;
+    left: 0;
+    z-index: 2;
+}
+
+.drum-label {
+    background: #36252b;
+    color: #ffb3c1;
+}
+
+/* celdas */
+
+.cell {
+    background: #1e1e26;
+
+    height: 30px;
+    border-radius: 3px;
+
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 9px;
+    font-weight: bold;
+
+    color: #111;
+    user-select: none;
+}
+
+.cell:nth-child(4n+2) {
+    border-left: 2px solid #444458;
+}
+
+.cell:hover {
+    filter: brightness(1.4);
+}
+
+.cell.playing {
+    outline: 2px solid white;
+    filter: brightness(1.7);
+    z-index: 1;
+}
+
+/* instrumentos */
+
+.inst-piano {
+    background: #00eeff !important;
+}
+
+.inst-bass {
+    background: #ffa600 !important;
+}
+
+.inst-pluck {
+    background: #e946a8 !important;
+}
+
+.inst-pad {
+    background: #8f4de1 !important;
+    color: white !important;
+}
+
+.inst-kick {
+    background: #d82a53 !important;
+    color: white !important;
+}
+
+.inst-snare {
+    background: #ffd166 !important;
+}
+
+.inst-hihat {
+    background: #e1ff00 !important;
+}
+
+
+/* ESTADO */
+
+.estado {
+    min-height: 20px;
+
+    color: #aaa;
+    font-size: 13px;
+
+    text-align: center;
+}
+
+/* diseño? */
+
+@media (max-width: 600px) {
+
+    .logo {
+        width: min(280px, 80vw);
+        height: 130px;
+    }
+
+    .logo h1 {
+        font-size: 32px;
+    }
+
+    .notas {
+        right: 5px;
+        top: 140px;
+        font-size: 75px;
+    }
+
+    .contenedor {
+        gap: 45px;
+    }
+
+    .boton {
+        width: 220px;
+        min-height: 60px;
+    }
+
+    .estudio-header {
+        align-items: flex-start;
+    }
+
+    .estudio-header h1 {
+        font-size: 19px;
+    }
+
+    .toolbar {
+        justify-content: flex-start;
+    }
+}
