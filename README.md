@@ -25,6 +25,9 @@ Vincular a una base de datos:
 -SHA 256
 -SAL Y PIMIENTA
 -NETLIFY
+-VERCEL
+
+SQL WORKBENCH probablemente
 
 La verdad tendríamos que investigar la función de cada una y ver como se podrían implementar para mejorar la funcionalidad de la pagina ty eficiencia.
 Por cierto SOY FEMBOY!!!!!
