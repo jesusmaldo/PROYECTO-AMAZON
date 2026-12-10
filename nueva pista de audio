@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Estudio Musical Web (Piano Roll + Batería + Efectos)</title>
+<style>
+        body { font-family: system-ui, sans-serif; background: #14141b; color: #f1f1f1; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        h2 { margin-bottom: 15px; color: #00f5d4; }
+        .toolbar { background: #22222d; padding: 14px 20px; border-radius: 10px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; justify-content: center; margin-bottom: 18px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); max-width: 95vw; }
+        .control-group { display: flex; align-items: center; gap: 8px; background: #1a1a24; padding: 6px 12px; border-radius: 6px; font-size: 13px; }
+        button, select, input[type="number"] { padding: 7px 12px; border-radius: 6px; border: none; font-size: 13px; }
+        button { background: #4ea8de; color: #111; font-weight: bold; cursor: pointer; transition: 0.15s; }
+        button:hover { background: #64dfdf; }
+        button.rec { background: #e63946; color: #fff; }
+        button.rec.recording { animation: pulse 1s infinite; }
+        @keyframes pulse { 50% { opacity: 0.55; } }
+        .record-panel { width: min(900px, 94vw); box-sizing: border-box; background: #22222d; border: 1px solid #39394a; border-radius: 10px; padding: 14px 18px; margin: 0 0 18px; }
+        .record-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+        .record-status { color:#b8c4d8; font-size:13px; }
+        .record-time { color:#00f5d4; font-variant-numeric:tabular-nums; font-weight:700; }
+        .progress-track { height:10px; background:#11111a; border-radius:99px; overflow:hidden; margin:12px 0; }
+        .progress-fill { height:100%; width:0%; background:linear-gradient(90deg,#00b4d8,#00f5d4); transition:width .2s linear; }
+        #recordedAudio { width:100%; margin-top:10px; display:none; }
+        #downloadBtn { display:none; background:#06d6a0; color:#10231d; }
+        #downloadBtn:hover { background:#35e6b4; }
+        .eq-control { display:flex; flex-direction:column; gap:4px; min-width:145px; }
+        .eq-control input { width:100px; accent-color:#00f5d4; }
+        .eq-value { color:#00f5d4; font-variant-numeric:tabular-nums; min-width:38px; display:inline-block; text-align:right; }
+        
+        .sequencer-wrapper { max-width: 96vw; overflow-x: auto; background: #111; padding: 12px; border-radius: 10px; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); }
+        .sequencer { display: grid; grid-template-columns: 80px repeat(32, 34px); gap: 2px; }
+        .row-label { background: #282834; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; height: 28px; border-radius: 4px; position: sticky; left: 0; z-index: 2; }
+        .drum-label { background: #36252b; color: #ffb3c1; }
+        .cell { background: #1e1e26; height: 28px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: bold; color: #111; user-select: none; }
+        .cell:nth-child(4n+2) { border-left: 2px solid #444458; } /* División cada 4 pasos */
+        .cell.playing { filter: brightness(1.5); outline: 2px solid #fff; z-index: 1; }
+
+        /* Colores por instrumento y batería */
+        .inst-piano { background: #00f5d4 !important; }
+        .inst-bass  { background: #ff9f1c !important; }
+        .inst-pluck { background: #f15bb5 !important; }
+        .inst-pad   { background: #9b5de5 !important; color: #fff !important; }
+        .inst-guitar { background: #43aa8b !important; }
+        .inst-sax { background: #f9c74f !important; }
+        .inst-cuica { background: #f9844a !important; color: #fff !important; }
+        .inst-kick  { background: #ef476f !important; color: #fff !important; }
+        .inst-snare { background: #ffd166 !important; }
+        .inst-hihat { background: #06d6a0 !important; }
+    </style>
+</head>
+<body>
+
+    <h2>Estudio Musical Completo (32 Pasos + Efectos)</h2>
+    <div id="soundStatus" style="margin:-6px 0 14px;color:#b8c4d8;font-size:12px;text-align:center">
+        Cargando instrumentos muestreados…
+    </div>
+
+    <div class="toolbar">
+        <button id="playBtn">▶ Reproducir</button>
+        <button id="stopBtn">⏹ Detener</button>
+        
+        <div class="control-group">
+            <label>BPM: <input type="number" id="bpmInput" value="120" min="60" max="200" style="width: 52px;"></label>
+        </div>
+
+        <div class="control-group">
+            <label>Instrumento:
+                <select id="instSelect">
+                    <option value="piano">🎹 Piano (respaldo sintético)</option>
+                    <option value="bass">🎻 Contrabajo (muestra real)</option>
+                    <option value="pluck">🎸 Guitarra acústica (muestra real)</option>
+                    <option value="pad">🎻 Violín (muestra real)</option>
+                    <option value="guitar">🎸 Guitarra eléctrica (muestra real)</option>
+                    <option value="sax">🎷 Saxofón (respaldo sintético)</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="control-group">
+            <label>Duración de nota:
+                <select id="noteLength">
+                    <option value="1">Corta (1 paso)</option>
+                    <option value="2" selected>Media (2 pasos)</option>
+                    <option value="4">Larga (4 pasos)</option>
+                    <option value="8">Muy larga (8 pasos)</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="control-group" title="Afinación global de la guitarra">
+            <label for="guitarTuning">Afinación guitarra:
+                <select id="guitarTuning">
+                    <option value="0" selected>Estándar (Mi)</option>
+                    <option value="-1">Medio tono abajo (Mi♭)</option>
+                    <option value="-2">Un tono abajo (Re)</option>
+                    <option value="1">Medio tono arriba</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="control-group" title="Ecualización del instrumento seleccionado">
+            <div class="eq-control">
+                <label for="bassEq">Graves <span id="bassEqValue" class="eq-value">0 dB</span></label>
+                <input type="range" id="bassEq" min="-12" max="12" step="1" value="0">
+            </div>
+            <div class="eq-control">
+                <label for="trebleEq">Agudos <span id="trebleEqValue" class="eq-value">0 dB</span></label>
+                <input type="range" id="trebleEq" min="-12" max="12" step="1" value="0">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Eco (Delay): <input type="range" id="delaySlider" min="0" max="0.6" step="0.05" value="0.2" style="width: 70px;"></label>
+            <label>Reverb: <input type="range" id="reverbSlider" min="0" max="0.8" step="0.05" value="0.25" style="width: 70px;"></label>
+        </div>
+
+        <button id="clearBtn" style="background: #555; color: #fff;">Limpiar</button>
+        <button id="recBtn" class="rec" type="button">⏺ Grabar</button>
+        <button id="downloadBtn" type="button">⬇ Descargar grabación</button>
+    </div>
+
+    <section class="record-panel" aria-live="polite">
+        <div class="record-head">
+            <strong>Grabación</strong>
+            <span id="recordStatus" class="record-status">Listo para grabar. Pulsa “Grabar” para comenzar.</span>
+            <span id="recordTime" class="record-time">00:00</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-label="Avance de la grabación" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0">
+            <div id="recordProgress" class="progress-fill"></div>
+        </div>
+        <audio id="recordedAudio" controls></audio>
+    </section>
+
+    <div class="sequencer-wrapper">
+        <div class="sequencer" id="grid"></div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const destNode = audioCtx.createMediaStreamDestination();
+
+        // Bus maestro y cadena de efectos (Delay + Reverb)
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.85;
+
+        // Nodo de Eco (Delay)
+        const delayNode = audioCtx.createDelay();
+        delayNode.delayTime.value = 0.35;
+        const delayFeedback = audioCtx.createGain();
+        delayFeedback.gain.value = 0.35;
+        const delayWet = audioCtx.createGain();
+        delayWet.gain.value = 0.2;
+
+        const delaySend = audioCtx.createGain();
+        delaySend.gain.value = 0.2;
+        delayNode.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayNode.connect(delayWet);
+        delayWet.connect(masterGain);
+
+        // Nodo de Reverberación (Convolver generado matemáticamente)
+        const convolver = audioCtx.createConvolver();
+        const reverbWet = audioCtx.createGain();
+        reverbWet.gain.value = 0.25;
+
+        function createReverbImpulse(duration = 1.8, decay = 2.5) {
+            const rate = audioCtx.sampleRate;
+            const length = rate * duration;
+            const impulse = audioCtx.createBuffer(2, length, rate);
+            for (let ch = 0; ch < 2; ch++) {
+                const data = impulse.getChannelData(ch);
+                for (let i = 0; i < length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+                }
+            }
+            return impulse;
+        }
+        const reverbSend = audioCtx.createGain();
+        reverbSend.gain.value = 0.25;
+        convolver.buffer = createReverbImpulse();
+        convolver.connect(reverbWet);
+        reverbWet.connect(masterGain);
+
+        // Salida final a bocinas y grabadora
+        masterGain.connect(audioCtx.destination);
+        masterGain.connect(destNode);
+
+        // Envíos auxiliares: señal seca + eco + reverberación.
+        delaySend.connect(delayNode);
+        reverbSend.connect(convolver);
+        function routeAudio(node) {
+            node.connect(masterGain);
+            node.connect(delaySend);
+            node.connect(reverbSend);
+        }
+
+        // Ecualizador independiente por instrumento: graves (low shelf) y agudos (high shelf).
+        const instrumentEQ = {};
+        const eqSettings = {};
+        const melodicInstrumentNames = ['piano', 'bass', 'pluck', 'pad', 'guitar', 'sax'];
+        melodicInstrumentNames.forEach(key => {
+            const low = audioCtx.createBiquadFilter();
+            low.type = 'lowshelf'; low.frequency.value = 250; low.gain.value = 0;
+            const high = audioCtx.createBiquadFilter();
+            high.type = 'highshelf'; high.frequency.value = 3200; high.gain.value = 0;
+            low.connect(high);
+            instrumentEQ[key] = { input: low, low, high };
+            eqSettings[key] = { bass: 0, treble: 0 };
+        });
+        function routeInstrumentAudio(node, instrument) {
+            const eq = instrumentEQ[instrument];
+            if (eq) { node.connect(eq.input); routeAudio(eq.high); }
+            else routeAudio(node);
+        }
+        function updateInstrumentEQ() {
+            const instrument = document.getElementById('instSelect').value;
+            const settings = eqSettings[instrument] || { bass: 0, treble: 0 };
+            document.getElementById('bassEq').value = settings.bass;
+            document.getElementById('trebleEq').value = settings.treble;
+            document.getElementById('bassEqValue').textContent = `${settings.bass > 0 ? '+' : ''}${settings.bass} dB`;
+            document.getElementById('trebleEqValue').textContent = `${settings.treble > 0 ? '+' : ''}${settings.treble} dB`;
+        }
+        function setInstrumentEQ(band, value) {
+            const instrument = document.getElementById('instSelect').value;
+            const amount = Number(value);
+            eqSettings[instrument][band] = amount;
+            instrumentEQ[instrument][band === 'bass' ? 'low' : 'high'].gain.setTargetAtTime(amount, audioCtx.currentTime, 0.025);
+            updateInstrumentEQ();
+        }
+        document.getElementById('bassEq').addEventListener('input', e => setInstrumentEQ('bass', e.target.value));
+        document.getElementById('trebleEq').addEventListener('input', e => setInstrumentEQ('treble', e.target.value));
+        document.getElementById('instSelect').addEventListener('change', updateInstrumentEQ);
+        updateInstrumentEQ();
+
+        // Muestras locales extraídas de los SFZ que proporcionó el usuario.
+        // No se consulta ningún SoundFont ni CDN externo durante la reproducción.
+        const soundStatus = document.getElementById('soundStatus');
+        const sampleManifest = {};
+        const decodedSamples = new Map();
+        let manifestReady = false;
+        async function loadSampleManifest() {
+            try {
+                const response = await fetch('./samples.json');
+                if (!response.ok) throw new Error('No se encontró samples.json');
+                Object.assign(sampleManifest, await response.json());
+                manifestReady = true;
+                soundStatus.textContent = '✓ Muestras locales listas: guitarra acústica, guitarra eléctrica, violín y contrabajo.';
+            } catch (error) {
+                soundStatus.textContent = 'No se pudieron leer las muestras locales. Abre el proyecto desde un servidor web y conserva la carpeta samples.';
+                console.error(error);
+            }
+        }
+        loadSampleManifest();
+
+        function closestSample(instrument, midi) {
+            const bank = sampleManifest[instrument];
+            if (!bank) return null;
+            if (bank[String(midi)]) return bank[String(midi)];
+            const keys = Object.keys(bank).map(Number);
+            if (!keys.length) return null;
+            const nearest = keys.reduce((a, b) => Math.abs(b - midi) < Math.abs(a - midi) ? b : a);
+            return bank[String(nearest)];
+        }
+        async function getDecodedSample(url) {
+            if (decodedSamples.has(url)) return decodedSamples.get(url);
+            const promise = (async () => {
+                const response = await fetch('./' + url);
+                if (!response.ok) throw new Error('No se pudo cargar ' + url);
+                const bytes = await response.arrayBuffer();
+                return await audioCtx.decodeAudioData(bytes);
+            })();
+            decodedSamples.set(url, promise);
+            try { return await promise; }
+            catch (error) { decodedSamples.delete(url); throw error; }
+        }
+        async function playLocalSample(instrument, midi, duration) {
+            if (!manifestReady) await loadSampleManifest();
+            const entry = closestSample(instrument, midi);
+            if (!entry) return false;
+            const buffer = await getDecodedSample(entry.url);
+            // El audio puede tardar en descargarse/decodificarse: programa la nota
+            // después de la carga para que no quede el ataque en el pasado.
+            const now = audioCtx.currentTime + 0.015;
+            const source = audioCtx.createBufferSource();
+            const amp = audioCtx.createGain();
+            source.buffer = buffer;
+            const semitones = midi - Number(entry.root);
+            source.playbackRate.setValueAtTime(Math.pow(2, semitones / 12), now);
+            amp.gain.setValueAtTime(0.0001, now);
+            amp.gain.linearRampToValueAtTime(instrument === 'guitar' || instrument === 'pluck' ? 0.72 : 0.62, now + 0.012);
+            const releaseAt = now + Math.max(0.08, duration);
+            amp.gain.setValueAtTime(instrument === 'pad' ? 0.58 : (instrument === 'bass' ? 0.55 : 0.68), releaseAt);
+            amp.gain.setTargetAtTime(0.0001, releaseAt, instrument === 'pad' ? 0.32 : 0.16);
+            source.connect(amp);
+            routeInstrumentAudio(amp, instrument);
+            source.start(now);
+            const naturalEnd = buffer.duration / Math.pow(2, semitones / 12);
+            source.stop(now + Math.min(naturalEnd, Math.max(duration + 1.2, 1.5)));
+            source.onended = () => { try { source.disconnect(); amp.disconnect(); } catch (_) {} };
+            return true;
+        }
+
+        // Sliders de efectos en vivo
+        document.getElementById('delaySlider').oninput = e => delayWet.gain.value = parseFloat(e.target.value);
+        document.getElementById('reverbSlider').oninput = e => reverbWet.gain.value = parseFloat(e.target.value);
+
+        // Filas: 10 notas melódicas + 3 pistas de batería
+        const rows = [
+            { name: 'Mi5', freq: 659.26, type: 'note' },
+            { name: 'Re5', freq: 587.33, type: 'note' },
+            { name: 'Do5', freq: 523.25, type: 'note' },
+            { name: 'Si4', freq: 493.88, type: 'note' },
+            { name: 'La4', freq: 440.00, type: 'note' },
+            { name: 'Sol4', freq: 392.00, type: 'note' },
+            { name: 'Fa4', freq: 349.23, type: 'note' },
+            { name: 'Mi4', freq: 329.63, type: 'note' },
+            { name: 'Re4', freq: 293.66, type: 'note' },
+            { name: 'Do4', freq: 261.63, type: 'note' },
+            { name: 'Cuíca', drum: 'cuica', type: 'drum' },
+            { name: 'Platillo', drum: 'hihat', type: 'drum' },
+            { name: 'Caja', drum: 'snare', type: 'drum' },
+            { name: 'Bombo', drum: 'kick', type: 'drum' }
+        ];
+
+        const shortTags = { piano: 'PNO', bass: 'BAS', pluck: 'PLK', pad: 'PAD', guitar: 'GTR', sax: 'SAX', kick: 'KCK', snare: 'SNR', hihat: 'HAT', cuica: 'CUÍ' };
+        const STEPS = 32;
+        const sequence = Array.from({ length: rows.length }, () => Array(STEPS).fill(null));
+
+        // Dibujar cuadrícula
+        const gridEl = document.getElementById('grid');
+        rows.forEach((row, rIdx) => {
+            const label = document.createElement('div');
+            label.className = `row-label ${row.type === 'drum' ? 'drum-label' : ''}`;
+            label.textContent = row.name;
+            gridEl.appendChild(label);
+
+            for (let step = 0; step < STEPS; step++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.row = rIdx;
+                cell.dataset.step = step;
+
+                cell.onclick = () => {
+                    if (sequence[rIdx][step]) {
+                        sequence[rIdx][step] = null;
+                        cell.className = 'cell';
+                        cell.textContent = '';
+                    } else if (row.type === 'note') {
+                        const inst = document.getElementById('instSelect').value;
+                        const durationSteps = Number(document.getElementById('noteLength').value) || 1;
+                        sequence[rIdx][step] = { inst, durationSteps };
+                        cell.className = `cell inst-${inst}`;
+                        cell.textContent = durationSteps > 1 ? `${shortTags[inst]} ×${durationSteps}` : shortTags[inst];
+                        playNote(row.freq, inst, stepDuration() / 1000 * durationSteps * 0.95);
+                    } else {
+                        sequence[rIdx][step] = { drum: row.drum };
+                        cell.className = `cell inst-${row.drum}`;
+                        cell.textContent = shortTags[row.drum];
+                        playDrum(row.drum);
+                    }
+                };
+                gridEl.appendChild(cell);
+            }
+        });
+
+        // Afinación de guitarra: estándar por defecto, con transposición opcional.
+        const guitarTuning = document.getElementById('guitarTuning');
+        function guitarSemitoneOffset() {
+            return Number(guitarTuning.value) || 0;
+        }
+
+        // Modelo de cuerda pulsada para respaldo de guitarra: excitación de ruido,
+        // retardo realimentado y amortiguación, evitando la onda triangular tipo piano.
+        function playPluckedGuitar(freq, duration, now) {
+            const period = Math.max(1 / 1200, Math.min(1 / 75, 1 / freq));
+            const excitationLength = Math.max(32, Math.floor(audioCtx.sampleRate * 0.035));
+            const buffer = audioCtx.createBuffer(1, excitationLength, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < data.length; i++) {
+                const fade = Math.min(1, i / 80, (data.length - i) / 500);
+                data[i] = (Math.random() * 2 - 1) * Math.max(0, fade);
+            }
+            const pluck = audioCtx.createBufferSource();
+            pluck.buffer = buffer;
+            const body = audioCtx.createBiquadFilter();
+            body.type = 'lowpass';
+            body.frequency.setValueAtTime(4200, now);
+            body.frequency.exponentialRampToValueAtTime(2100, now + Math.max(0.15, duration));
+            const stringDelay = audioCtx.createDelay(0.05);
+            stringDelay.delayTime.value = period;
+            const damping = audioCtx.createBiquadFilter();
+            damping.type = 'lowpass';
+            damping.frequency.value = 3600;
+            const feedback = audioCtx.createGain();
+            feedback.gain.value = 0.965;
+            const level = audioCtx.createGain();
+            level.gain.setValueAtTime(0.0001, now);
+            level.gain.linearRampToValueAtTime(0.42, now + 0.006);
+            level.gain.setTargetAtTime(0.0001, now + Math.max(0.2, duration), 0.22);
+            pluck.connect(body);
+            body.connect(stringDelay);
+            stringDelay.connect(damping);
+            damping.connect(feedback);
+            feedback.connect(stringDelay);
+            stringDelay.connect(level);
+            routeInstrumentAudio(level, 'guitar');
+            pluck.start(now);
+            pluck.stop(now + 0.04);
+        }
+
+        // Síntesis de instrumentos melódicos
+        async function playNote(freq, inst, duration) {
+            // El sintetizador local siempre está disponible aunque Render, el CDN o la
+            // descarga de SoundFonts fallen. Las muestras reales se usan cuando cargan.
+            if (audioCtx.state !== 'running') {
+                try { await audioCtx.resume(); } catch (error) {
+                    soundStatus.textContent = 'El navegador bloqueó el audio. Haz clic otra vez para activar el sonido.';
+                    return;
+                }
+            }
+            let now = audioCtx.currentTime + 0.015;
+            const tunedFreq = inst === 'guitar' ? freq * Math.pow(2, guitarSemitoneOffset() / 12) : freq;
+            const midiNote = Math.max(0, Math.min(127, Math.round(69 + 12 * Math.log2(tunedFreq / 440))));
+            if (['bass', 'pluck', 'pad', 'guitar'].includes(inst)) {
+                try {
+                    const played = await playLocalSample(inst, midiNote, duration);
+                    if (played) {
+                        const labels = { bass: 'contrabajo', pluck: 'guitarra acústica', pad: 'violín', guitar: 'guitarra eléctrica' };
+                        soundStatus.textContent = `Reproduciendo ${labels[inst]} con grabación WAV local.`;
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Error al reproducir la muestra local:', error);
+                    soundStatus.textContent = 'No se pudo reproducir la muestra; se usará el respaldo sintético.';
+                    now = audioCtx.currentTime + 0.015;
+                }
+            }
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+
+            if (inst === 'piano') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(tunedFreq, now);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1900, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.35, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.35);
+            } else if (inst === 'bass') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq / 2, now);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(520, now);
+                filter.frequency.exponentialRampToValueAtTime(130, now + Math.max(0.03, duration));
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.3, now + 0.02);
+                gain.gain.setValueAtTime(0.25, now + Math.max(0.04, duration));
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.12);
+
+            } else if (inst === 'pluck') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(tunedFreq, now);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(2600, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.28, now + 0.008);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.12);
+            } else if (inst === 'guitar') {
+                // Cuerda pulsada como respaldo si no hay SoundFont disponible.
+                playPluckedGuitar(tunedFreq, duration, now);
+                return;
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(tunedFreq * 1.012, now);
+                osc.frequency.exponentialRampToValueAtTime(tunedFreq, now + 0.035);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(3000, now);
+                filter.frequency.exponentialRampToValueAtTime(1850, now + Math.max(0.12, duration));
+                filter.Q.value = 0.65;
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.24, now + 0.009);
+                gain.gain.exponentialRampToValueAtTime(0.075, now + 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.18);
+            } else if (inst === 'sax') {
+                // Saxofón más grave y cálido: fundamental reforzada y menos brillo agudo.
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(tunedFreq, now);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1050, now);
+                filter.Q.value = 0.9;
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.25, now + 0.11);
+                gain.gain.setValueAtTime(0.23, now + duration);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.32);
+                // Subtono una octava abajo para dar cuerpo de registro grave.
+                const subOsc = audioCtx.createOscillator();
+                const subGain = audioCtx.createGain();
+                subOsc.type = 'triangle';
+                subOsc.frequency.setValueAtTime(freq / 2, now);
+                subGain.gain.setValueAtTime(0.001, now);
+                subGain.gain.linearRampToValueAtTime(0.11, now + 0.12);
+                subGain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.3);
+                subOsc.connect(subGain);
+                subGain.connect(filter);
+                subOsc.start(now);
+                subOsc.stop(now + duration + 0.4);
+                const vibrato = audioCtx.createOscillator();
+                const vibratoDepth = audioCtx.createGain();
+                vibrato.frequency.value = 4.2;
+                vibratoDepth.gain.value = 2.2;
+                vibrato.connect(vibratoDepth);
+                vibratoDepth.connect(osc.frequency);
+                vibrato.start(now);
+                vibrato.stop(now + duration + 0.4);
+            } else {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(tunedFreq, now);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(900, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.18, now + 0.12);
+                gain.gain.setValueAtTime(0.16, now + duration);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.8);
+            }
+            osc.connect(filter);
+            filter.connect(gain);
+            routeInstrumentAudio(gain, inst);
+            if (inst === 'guitar') {
+                // Eco muy discreto para conservar el ataque natural de la cuerda.
+                const slap = audioCtx.createDelay(0.2);
+                const slapLevel = audioCtx.createGain();
+                slap.delayTime.value = 0.085;
+                slapLevel.gain.value = 0.07;
+                gain.connect(slap);
+                slap.connect(slapLevel);
+                slapLevel.connect(masterGain);
+            }
+            osc.start(now);
+            osc.stop(now + duration + 1);
+        }
+
+        function playDrum(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            if (type === 'cuica') {
+                // Cuíca electrónica: barrido tonal con ruido de fricción.
+                const osc = audioCtx.createOscillator();
+                const toneGain = audioCtx.createGain();
+                const noiseBuffer = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.22), audioCtx.sampleRate);
+                const noiseData = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < noiseData.length; i++) noiseData[i] = (Math.random() * 2 - 1) * (1 - i / noiseData.length);
+                const noise = audioCtx.createBufferSource();
+                const noiseFilter = audioCtx.createBiquadFilter();
+                const noiseGain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(210, now + 0.18);
+                toneGain.gain.setValueAtTime(0.001, now);
+                toneGain.gain.linearRampToValueAtTime(0.32, now + 0.015);
+                toneGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                noise.buffer = noiseBuffer;
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.value = 1500;
+                noiseFilter.Q.value = 0.8;
+                noiseGain.gain.setValueAtTime(0.001, now);
+                noiseGain.gain.linearRampToValueAtTime(0.12, now + 0.02);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.connect(toneGain); routeAudio(toneGain);
+                noise.connect(noiseFilter); noiseFilter.connect(noiseGain); routeAudio(noiseGain);
+                osc.start(now); osc.stop(now + 0.23);
+                noise.start(now); noise.stop(now + 0.22);
+            } else if (type === 'kick') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+                gain.gain.setValueAtTime(0.9, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain); routeAudio(gain);
+                osc.start(now); osc.stop(now + 0.23);
+            } else {
+                const duration = type === 'snare' ? 0.18 : 0.055;
+                const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * duration, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                const filter = audioCtx.createBiquadFilter();
+                const gain = audioCtx.createGain();
+                noise.buffer = buffer;
+                filter.type = type === 'snare' ? 'highpass' : 'highpass';
+                filter.frequency.value = type === 'snare' ? 900 : 6500;
+                gain.gain.setValueAtTime(type === 'snare' ? 0.35 : 0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                noise.connect(filter); filter.connect(gain); routeAudio(gain);
+                noise.start(now); noise.stop(now + duration);
+            }
+        }
+
+        let timer = null;
+        let currentStep = 0;
+        const cells = () => document.querySelectorAll('.cell');
+        function stepDuration() {
+            const bpm = Math.max(60, Math.min(200, Number(document.getElementById('bpmInput').value) || 120));
+            return 60000 / bpm / 4;
+        }
+        function tick() {
+            cells().forEach(c => c.classList.remove('playing'));
+            rows.forEach((row, r) => {
+                const cell = gridEl.children[r * (STEPS + 1) + currentStep + 1];
+                if (cell) cell.classList.add('playing');
+                const event = sequence[r][currentStep];
+                if (event) {
+                    if (row.type === 'note') {
+                        const heldSteps = Math.max(1, Number(event.durationSteps) || 1);
+                        playNote(row.freq, event.inst, stepDuration() / 1000 * heldSteps * 0.95);
+                    }
+                    else playDrum(event.drum);
+                }
+            });
+            currentStep = (currentStep + 1) % STEPS;
+        }
+        async function startPlayback() {
+            if (timer) return;
+            try { if (audioCtx.state !== 'running') await audioCtx.resume(); }
+            catch (error) { soundStatus.textContent = 'El navegador bloqueó el audio. Haz clic en Reproducir otra vez.'; return; }
+            currentStep = 0;
+            tick();
+            timer = setInterval(tick, stepDuration());
+        }
+        function stopPlayback() {
+            if (timer) clearInterval(timer);
+            timer = null;
+            cells().forEach(c => c.classList.remove('playing'));
+        }
+        document.getElementById('playBtn').addEventListener('click', startPlayback);
+        document.getElementById('stopBtn').addEventListener('click', stopPlayback);
+        document.getElementById('bpmInput').addEventListener('change', () => {
+            if (timer) { stopPlayback(); startPlayback(); }
+        });
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            stopPlayback();
+            sequence.forEach(row => row.fill(null));
+            cells().forEach(c => { c.className = 'cell'; c.textContent = ''; });
+        });
+
+        let recorder = null;
+        let recordedChunks = [];
+        let recordingStartedAt = 0;
+        let recordingTimer = null;
+        let recordingBlobUrl = null;
+        const recBtn = document.getElementById('recBtn');
+        const recordStatus = document.getElementById('recordStatus');
+        const recordTime = document.getElementById('recordTime');
+        const recordProgress = document.getElementById('recordProgress');
+        const progressTrack = document.querySelector('.progress-track');
+        const recordedAudio = document.getElementById('recordedAudio');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        function formatTime(ms) {
+            const total = Math.floor(ms / 1000);
+            return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+        }
+        function updateRecordingProgress() {
+            const elapsed = Math.max(0, Date.now() - recordingStartedAt);
+            recordTime.textContent = formatTime(elapsed);
+            // La barra representa hasta cinco minutos; el contador sigue avanzando si se supera ese tiempo.
+            const percent = Math.min(100, elapsed / 300000 * 100);
+            recordProgress.style.width = percent + '%';
+            progressTrack.setAttribute('aria-valuenow', String(Math.min(300, Math.floor(elapsed / 1000))));
+        }
+        function stopRecordingClock() {
+            if (recordingTimer) clearInterval(recordingTimer);
+            recordingTimer = null;
+            updateRecordingProgress();
+        }
+
+        recBtn.addEventListener('click', async () => {
+            if (recorder && recorder.state === 'recording') {
+                recorder.stop();
+                recBtn.textContent = '⏺ Grabar otra vez';
+                recBtn.classList.remove('recording');
+                recordStatus.textContent = 'Procesando grabación…';
+                stopRecordingClock();
+                return;
+            }
+            if (!window.MediaRecorder) {
+                alert('Tu navegador no permite grabar audio con esta función. Prueba con Chrome o Edge.');
+                return;
+            }
+            if (audioCtx.state === 'suspended') await audioCtx.resume();
+            recordedChunks = [];
+            downloadBtn.style.display = 'none';
+            recordedAudio.pause();
+            recordedAudio.removeAttribute('src');
+            recordedAudio.style.display = 'none';
+            if (recordingBlobUrl) {
+                URL.revokeObjectURL(recordingBlobUrl);
+                recordingBlobUrl = null;
+            }
+            try {
+                const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+                const mimeType = mimeCandidates.find(type => MediaRecorder.isTypeSupported(type));
+                recorder = new MediaRecorder(destNode.stream, mimeType ? { mimeType } : undefined);
+                recorder.ondataavailable = e => { if (e.data && e.data.size) recordedChunks.push(e.data); };
+                recorder.onerror = e => {
+                    recordStatus.textContent = 'Ocurrió un error durante la grabación.';
+                    stopRecordingClock();
+                    recBtn.textContent = '⏺ Grabar';
+                    recBtn.classList.remove('recording');
+                };
+                recorder.onstop = () => {
+                    stopRecordingClock();
+                    const type = recorder.mimeType || 'audio/webm';
+                    const blob = new Blob(recordedChunks, { type });
+                    if (!blob.size) {
+                        recordStatus.textContent = 'No se capturó audio. Reproduce la secuencia y vuelve a grabar.';
+                        return;
+                    }
+                    recordingBlobUrl = URL.createObjectURL(blob);
+                    recordedAudio.src = recordingBlobUrl;
+                    recordedAudio.style.display = 'block';
+                    downloadBtn.style.display = 'inline-block';
+                    recordStatus.textContent = 'Grabación lista. Puedes escucharla y descargarla.';
+                };
+                recorder.start(250);
+                recordingStartedAt = Date.now();
+                updateRecordingProgress();
+                recordingTimer = setInterval(updateRecordingProgress, 250);
+                recordStatus.textContent = 'Grabando audio…';
+                recBtn.textContent = '⏹ Detener y revisar';
+                recBtn.classList.add('recording');
+            } catch (err) {
+                recordStatus.textContent = 'No se pudo iniciar la grabación.';
+                alert('No se pudo iniciar la grabación: ' + err.message);
+            }
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (!recordingBlobUrl) return;
+            const extension = recorder && recorder.mimeType && recorder.mimeType.includes('ogg') ? 'ogg' : 'webm';
+            const link = document.createElement('a');
+            link.href = recordingBlobUrl;
+            link.download = 'mi-secuencia-musical.' + extension;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        });
+    </script>
+</body>
+</html>
