@@ -32,6 +32,8 @@ SQL WORKBENCH probablemente
 La verdad tendríamos que investigar la función de cada una y ver como se podrían implementar para mejorar la funcionalidad de la pagina ty eficiencia.
 Por cierto SOY FEMBOY!!!!!
 
+
+Ultima clase 5 DE ENERO
 Contraseña Supabase:
         AILIN@1234#67
 
