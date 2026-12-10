@@ -19,3 +19,15 @@ Por otra parte, si queremos tener un registro de quienes entran y llevar un regi
 
 Nota:
 No tengo ene ñ. :/
+
+Vincular a una base de datos:
+-SUPABASE
+-SHA 256
+-SAL Y PIMIENTA
+-NETLIFY
+
+La verdad tendríamos que investigar la función de cada una y ver como se podrían implementar para mejorar la funcionalidad de la pagina ty eficiencia.
+Por cierto SOY FEMBOY!!!!!
+
+
+
